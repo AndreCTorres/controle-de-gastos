@@ -2,18 +2,19 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
-import { resolve, extname } from 'node:path';
+import { resolve, extname, relative, isAbsolute, sep } from 'node:path';
 import { chromium } from 'playwright';
 let server, browser, base;
 const root=resolve('src');
 before(async()=>{
  server=createServer(async(req,res)=>{
   const path=resolve(root,'.'+new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html'));
-  if(!path.startsWith(root+'/')){res.writeHead(403).end();return;}
+  const local=relative(root,path);
+  if(local==='..'||local.startsWith('..'+sep)||isAbsolute(local)){res.writeHead(403).end();return;}
   try{const bytes=await readFile(path);res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css'})[extname(path)]||'application/octet-stream');res.end(bytes);}catch{res.writeHead(404).end();}
  });
  await new Promise(done=>server.listen(0,'127.0.0.1',done));base='http://127.0.0.1:'+server.address().port;
- browser=await chromium.launch({args:['--no-sandbox']});await mkdir('.review',{recursive:true});
+ browser=await chromium.launch({channel:process.env.PLAYWRIGHT_BROWSER_CHANNEL,args:['--no-sandbox']});await mkdir('.review',{recursive:true});
 });
 after(async()=>{await browser?.close();await new Promise(done=>server.close(done));});
 async function pageFor(t,options={}){
@@ -37,6 +38,39 @@ async function renderFixture(page){
  });
 }
 const menu=page=>page.locator('.select-menu:not([hidden])');
+test('password reset stays on its own screen and returns focus to login',async t=>{
+ const page=await pageFor(t);
+ const forgot=page.getByRole('button',{name:'Esqueci minha senha'});
+ await forgot.click();
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'forgotEmail');
+ await page.locator('#tabSignup').click();
+ assert.equal(await page.locator('#forgotForm').isVisible(),false);
+ await page.locator('#tabLogin').click();
+ await forgot.click();
+ await page.locator('#backToLoginBtn').click();
+ assert.equal(await page.locator('#loginForm').isVisible(),true);
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'forgotBtn');
+});
+test('a card owner conflict stays pending until a category is selected',async t=>{
+ const page=await pageFor(t);await renderFixture(page);
+ await page.evaluate(async()=>{
+  const {state}=await import('/js/state.js');
+  state.invoiceImports=[{id:'owner-review',due_date:'2026-11-13',status:'applied',total_cents:1814,entry_count:1}];
+  state.sections.push({id:'pending',title:'A conferir (Nubank)',items:[
+   {id:'purchase',label:'Bilheteria',val:'18.14',originalAmountCents:1814,source:'nubank',invoiceId:'owner-review',invoicePosition:1,sourceCardLast4:'2222',categoryOrigin:'owner_conflict',needsReview:true},
+  ]});
+  window.renderInvoicePanel();
+ });
+ await page.getByRole('button',{name:'Revisar 1 lançamento'}).click();
+ const row=page.locator('.invoice-review-row');
+ assert.match(await row.innerText(),/categoria de outro titular/);
+ const picker=row.getByRole('combobox',{name:/Categoria de Bilheteria/});
+ assert.match(await picker.getAttribute('aria-describedby'),/invoice-owner-conflict/);
+ assert.equal(await row.locator('select').inputValue(),'');
+ await page.locator('#invoiceReviewSave').click();
+ assert.equal(await page.locator('#invoiceReviewModal').evaluate(el=>el.classList.contains('open')),true);
+ assert.equal(await page.evaluate(async()=>(await import('/js/state.js')).state.sections.at(-1).items[0].needsReview),true);
+});
 test('theme menu supports mouse, keyboard, cancel, persistence and system changes',async t=>{
  const page=await pageFor(t);const trigger=page.locator('.auth-theme [role="combobox"]');
  await page.locator('.auth-theme .theme-picker>span').first().click();assert.equal(await menu(page).count(),1);

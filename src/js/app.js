@@ -36,7 +36,7 @@ window.toggleCheckMode ??= function() {
 
 export async function loadMonth() {
   const month=state.currentMonth,year=state.currentYear,user=state.userId;
-  const main=document.querySelector('.main');
+  const main=document.querySelector('.month-content');
   state.loading=true;state.monthReady=false;main.inert=true;main.setAttribute('aria-busy','true');
   try{
     const [data,goals,invoices]=await Promise.all([loadMonthData(month,year),loadYearGoals(year),loadInvoiceImports(month,year)]);
@@ -57,73 +57,49 @@ async function navigateMonth(month,year){
   const oldMonth=state.currentMonth,oldYear=state.currentYear;
   state.currentMonth=month;state.currentYear=year;
   try{await loadMonth();}
-  catch{state.currentMonth=oldMonth;state.currentYear=oldYear;state.monthReady=true;document.querySelector('.main').inert=false;}
-  updateMonthChipLabel();
-  document.querySelectorAll('.month-opt').forEach(o=>o.classList.toggle('selected',Number(o.dataset.m)===state.currentMonth&&Number(o.dataset.y)===state.currentYear));
+  catch{state.currentMonth=oldMonth;state.currentYear=oldYear;state.monthReady=true;document.querySelector('.month-content').inert=false;}
 }
+
+const monthSelect = document.getElementById('monthDropdown');
 export async function populateMonths() {
-
-  const dropdown = document.getElementById('monthDropdown');
-  dropdown.innerHTML = '';
-
   let startYear = new Date().getFullYear();
-  let endYear   = state.currentYear + 2;
+  let endYear = state.currentYear + 2;
 
   try {
     const saved = await loadMonthsWithData();
-    if (saved.length > 0) {
-      const years = saved.map(s => s.year);
-      startYear = Math.min(startYear, Math.min(...years));
-      endYear   = Math.max(endYear,   Math.max(...years));
+    if (saved.length) {
+      const years = saved.map(entry => entry.year);
+      startYear = Math.min(startYear, ...years);
+      endYear = Math.max(endYear, ...years);
     }
-  } catch (e) { /* silent fallback */ }
+  } catch { /* use the default range */ }
 
-  for (let y = startYear; y <= endYear; y++) {
-    const grp = document.createElement('div');
-    grp.className   = 'month-year-group';
-    grp.textContent = y;
-    dropdown.appendChild(grp);
-
-    MONTHS.forEach((m, i) => {
-      const opt       = document.createElement('div');
-      opt.className   = 'month-opt' + (i === state.currentMonth && y === state.currentYear ? ' selected' : '');
-      opt.textContent = `${m} ${y}`;
-      opt.setAttribute('role','option');opt.tabIndex=0;
-      opt.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();opt.click();}});
-      opt.dataset.m   = i;
-      opt.dataset.y   = y;
-      opt.addEventListener('click', async function(e) {
-        e.stopPropagation();
-        closeMonthDropdown();
-        await navigateMonth(Number(this.dataset.m),Number(this.dataset.y));
-      });
-      dropdown.appendChild(opt);
-    });
+  monthSelect.replaceChildren();
+  for (let year = startYear; year <= endYear; year++) {
+    const group = document.createElement('optgroup');
+    group.label = String(year);
+    MONTHS.forEach((name, month) => group.append(new Option(`${name} ${year}`, `${year}-${month}`)));
+    monthSelect.append(group);
   }
   updateMonthChipLabel();
 }
 
 function updateMonthChipLabel() {
   document.getElementById('monthChipValue').textContent = `${MONTHS[state.currentMonth]} ${state.currentYear}`;
+  monthSelect.value = `${state.currentYear}-${state.currentMonth}`;
 }
 
-window.toggleMonthDropdown = function() {
-  const chip   = document.getElementById('monthChip');
-  const isOpen = chip.classList.contains('open');
-  if (isOpen) {
-    closeMonthDropdown();
-  } else {
-    chip.classList.add('open');chip.setAttribute('aria-expanded','true');
-    setTimeout(() => {
-      const sel = document.getElementById('monthDropdown').querySelector('.month-opt.selected');
-      if (sel) sel.scrollIntoView({ block: 'nearest' });
-    }, 50);
+monthSelect.addEventListener('change', async () => {
+  if (monthSelect.getAttribute('aria-busy') === 'true') return;
+  const [year, month] = monthSelect.value.split('-').map(Number);
+  monthSelect.setAttribute('aria-busy', 'true');
+  try {
+    await navigateMonth(month, year);
+  } finally {
+    updateMonthChipLabel();
+    monthSelect.removeAttribute('aria-busy');
   }
-};
-
-function closeMonthDropdown() {
-  document.getElementById('monthChip').classList.remove('open');document.getElementById('monthChip').setAttribute('aria-expanded','false');
-}
+});
 
 // ── CSV Export ──
 
@@ -160,68 +136,33 @@ window.exportPDF = function() {
     <div class="print-header-rule"></div>
   `;
 
-  const main       = document.querySelector('.main');
-  const summaryRow = document.querySelector('.summary-row');
-  const summaryOriginalNext = summaryRow?.nextSibling;
-  if (summaryRow) main.appendChild(summaryRow);
-
   window.print();
+};
 
-  if (summaryRow && summaryOriginalNext) {
-    main.insertBefore(summaryRow, summaryOriginalNext);
-  } else if (summaryRow) {
-    const incomeBanner = document.querySelector('.income-banner');
-    if (incomeBanner?.nextSibling) main.insertBefore(summaryRow, incomeBanner.nextSibling);
+// ── File actions disclosure ──
+const fileMenu = document.getElementById('csvMenu');
+const fileButton = document.getElementById('csvFabBtn');
+
+function setFileMenu(open) {
+  fileMenu.hidden = !open;
+  fileButton.setAttribute('aria-expanded', String(open));
+}
+
+window.toggleCsvMenu = () => setFileMenu(fileMenu.hidden);
+window.closeCsvMenu = () => {
+  if (fileMenu.contains(document.activeElement)) fileButton.focus();
+  setFileMenu(false);
+};
+
+document.getElementById('csvFab').addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !fileMenu.hidden) {
+    setFileMenu(false);
+    fileButton.focus();
   }
-};
-
-// ── CSV menu toggle ──
-
-window.toggleCsvMenu = function() {
-  document.getElementById('csvMenu').classList.toggle('open');
-};
-
-window.closeCsvMenu = function() {
-  document.getElementById('csvMenu').classList.remove('open');
-};
-
-// ── Global click handlers ──
-
-document.addEventListener('click', function(e) {
-  const chip = document.getElementById('monthChip');
-  if (chip && !chip.contains(e.target)) closeMonthDropdown();
-  const fab  = document.getElementById('csvFab');
-  if (fab  && !fab.contains(e.target))  window.closeCsvMenu();
 });
-
-// ── CSV FAB scroll visibility ──
-
-(function() {
-  function checkScroll() {
-    const fab         = document.getElementById('csvFab');
-    const feedbackFab = document.getElementById('feedbackFab');
-    if (!fab || !feedbackFab) return;
-
-    const scrolled = window.scrollY + window.innerHeight;
-    const total    = document.documentElement.scrollHeight;
-    if (total - scrolled < 120) {
-      fab.style.opacity               = '1';
-      fab.style.pointerEvents         = 'all';
-      feedbackFab.style.opacity       = '1';
-      feedbackFab.style.pointerEvents = 'all';
-    } else {
-      fab.style.opacity               = '0';
-      fab.style.pointerEvents         = 'none';
-      feedbackFab.style.opacity       = '0';
-      feedbackFab.style.pointerEvents = 'none';
-      window.closeCsvMenu?.();
-      window.closeFeedbackMenu?.();
-    }
-  }
-  window.addEventListener('scroll', checkScroll, { passive: true });
-  // Expõe para o initApp poder disparar a verificação após o login
-  window._checkFabScroll = checkScroll;
-})();
+document.addEventListener('click', event => {
+  if (!event.target.closest('#csvFab')) setFileMenu(false);
+});
 
 // ── Footer year ──
 // (definido em initApp para garantir que o elemento existe e está visível)
@@ -239,7 +180,6 @@ export async function initApp(user) {
     await loadMonth();
     if(state.userId!==user.id)return;
     initFeedbackWidget();
-    window._checkFabScroll?.();
     state.appReady = true;
     await maybeShowWelcome(user);
     if(state.userId!==user.id)return;
@@ -358,5 +298,4 @@ async function maybeShowWelcome(user) {
 // Cache only the public app shell; API responses and user data never enter this cache.
 if('serviceWorker' in navigator && location.hostname!=='127.0.0.1' && location.hostname!=='localhost')navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
-document.getElementById('monthChip').addEventListener('keydown',e=>{if(e.target.id==='monthChip'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();window.toggleMonthDropdown();}});
 document.addEventListener('keydown',e=>{if(e.target.matches('.copy-option')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.click();}});

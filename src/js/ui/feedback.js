@@ -14,12 +14,14 @@ window.toggleFeedbackMenu = function () {
 };
 
 function openFeedbackMenu() {
-  document.getElementById('feedbackFabMenu').classList.add('open');
+  document.getElementById('feedbackFabMenu').hidden = false;
+  document.getElementById('feedbackFabBtn').setAttribute('aria-expanded', 'true');
   menuOpen = true;
 }
 
 function closeFeedbackMenu() {
-  document.getElementById('feedbackFabMenu').classList.remove('open');
+  document.getElementById('feedbackFabMenu').hidden = true;
+  document.getElementById('feedbackFabBtn').setAttribute('aria-expanded', 'false');
   menuOpen = false;
 }
 window.closeFeedbackMenu = closeFeedbackMenu;
@@ -35,6 +37,13 @@ export function initFeedbackWidget() {
 
   if (!fab || !form) return;
   initialized = true;
+
+  fab.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menuOpen) {
+      closeFeedbackMenu();
+      document.getElementById('feedbackFabBtn').focus();
+    }
+  });
 
   // Fechar ao clicar fora
   document.addEventListener('click', (e) => {

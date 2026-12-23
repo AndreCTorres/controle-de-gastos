@@ -4,7 +4,7 @@ let nextId = 0;
 const controls = new WeakMap();
 
 function enhance(select) {
-  if (controls.has(select) || select.multiple || select.size > 1) return;
+  if (controls.has(select) || select.multiple || select.size > 1 || select.hasAttribute('data-native')) return;
   const wrapper = document.createElement('span');
   wrapper.className = 'select-control';
   const trigger = document.createElement('button');
@@ -39,6 +39,8 @@ function enhance(select) {
   menu.hidden = true;
   trigger.setAttribute('aria-controls', menu.id);
   const labels = [...(select.labels ?? [])];
+  const description = select.getAttribute('aria-describedby');
+  if (description) trigger.setAttribute('aria-describedby', description);
   const label = select.getAttribute('aria-label') || labels
     .map(el => [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim()).join(' ') || 'Escolher opção';
   menu.setAttribute('aria-label', label);

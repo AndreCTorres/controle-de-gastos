@@ -9,6 +9,7 @@ export function openModal(id, firstFocusSelector = null) {
 
   // Focus first interactive element after CSS animation (200ms)
   setTimeout(() => {
+    if (!overlay.classList.contains('open')) return;
     const target = firstFocusSelector
       ? overlay.querySelector(firstFocusSelector)
       : overlay.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
@@ -20,7 +21,7 @@ export function openModal(id, firstFocusSelector = null) {
     if (e.key !== 'Tab') return;
     const focusable = [...overlay.querySelectorAll(
       'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-    )].filter(el => !el.closest('[style*="display:none"]'));
+    )].filter(el => el.getClientRects().length > 0);
     if (focusable.length === 0) return;
     const first = focusable[0];
     const last  = focusable[focusable.length - 1];

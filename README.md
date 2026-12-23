@@ -162,6 +162,8 @@ O fluxo de importação recebe o texto completo do PDF e o nome original `Nubank
 
 O painel mostra a conciliação e permite revisar categorias. As correções confirmadas são aprendidas por estabelecimento/cartão, sem criar uma regra quando o mesmo estabelecimento pertence a pessoas diferentes. Valores do PDF ficam protegidos contra edição acidental. Desfazer remove somente os itens daquela importação, mantendo os outros lançamentos. Uma fatura desfeita não é recolocada automaticamente. O backup inclui importações, regras e cartões associados à conta.
 
+A migração `20261223210551_invoice_category_owner_review.sql` permite configurar `invoice_settings.category_owners` por conta. As chaves são títulos de categoria em maiúsculas e os valores são os titulares já cadastrados em `card_owners`. Se o histórico sugerir a categoria de outro titular para um cartão identificado no PDF, o lançamento entra em **A conferir (Nubank)**. Regras confirmadas por estabelecimento e cartão têm prioridade. O mapeamento vazio mantém a classificação existente.
+
 A importação não preenche salário, despesas fora do cartão ou parcelas futuras. Ao copiar o mês anterior para um mês com fatura importada, somente as rendas são copiadas, para evitar duplicar despesas legadas. Créditos e estornos reduzem as despesas e são mantidos no CSV com sua origem.
 
 A rotina mensal pode usar as conexões existentes de Gmail e Supabase em uma tarefa do ChatGPT. O código do site não armazena senha de e-mail nem token Google; a rotina depende dessas conexões permanecerem ativas. O procedimento procura a fatura, confere o PDF pelo parser do banco, importa com verificação de versão e comunica o resultado ou uma divergência que exija intervenção.

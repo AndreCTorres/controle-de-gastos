@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Controle de Gastos</title>
-<meta name="theme-color" content="#F2EFE9">
+<meta name="theme-color" content="#F4F1E9">
 <script src="js/theme.js"></script>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233D5A80' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12V7H5a2 2 0 0 1 0-4h14v4'/%3E%3Cpath d='M3 5v14a2 2 0 0 0 2 2h16v-5'/%3E%3Cpath d='M18 12a2 2 0 0 0 0 4h4v-4z'/%3E%3C/svg%3E">
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23295343' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12V7H5a2 2 0 0 1 0-4h14v4'/%3E%3Cpath d='M3 5v14a2 2 0 0 0 2 2h16v-5'/%3E%3Cpath d='M18 12a2 2 0 0 0 0 4h4v-4z'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body style="overflow:hidden">
@@ -24,7 +24,6 @@
     </div>
     <div class="auth-theme"><label class="theme-picker"><span>Tema</span><select data-theme-select aria-label="Tema de cores"><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label></div>
     <h1 class="auth-title">Controle de Gastos</h1>
-    <p class="auth-sub">Finanças pessoais, simples e eficiente.</p>
 
     <!-- tabs -->
     <div class="auth-tabs">
@@ -42,7 +41,7 @@
         <label for="loginPassword">Senha</label>
         <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password">
       </div>
-      <div id="loginError" class="auth-error" style="display:none"></div>
+      <div id="loginError" class="auth-error" role="alert" style="display:none"></div>
       <button type="submit" class="auth-btn" id="loginBtn">Entrar</button>
       <button type="button" class="auth-forgot-btn" id="forgotBtn">Esqueci minha senha</button>
     </form>
@@ -56,7 +55,7 @@
         <label for="forgotEmail">E-mail</label>
         <input type="email" id="forgotEmail" placeholder="seu@email.com" required autocomplete="email">
       </div>
-      <div id="forgotError" class="auth-error" style="display:none"></div>
+      <div id="forgotError" class="auth-error" role="alert" style="display:none"></div>
       <button type="submit" class="auth-btn" id="forgotSubmitBtn">Enviar link</button>
       <button type="button" class="auth-forgot-btn" id="backToLoginBtn">← Voltar ao login</button>
     </form>
@@ -76,7 +75,7 @@
         <label for="signupPassword">Senha</label>
         <input type="password" id="signupPassword" placeholder="Mínimo 6 caracteres" required minlength="6" autocomplete="new-password">
       </div>
-      <div id="signupError" class="auth-error" style="display:none"></div>
+      <div id="signupError" class="auth-error" role="alert" style="display:none"></div>
       <button type="submit" class="auth-btn" id="signupBtn">Criar conta</button>
     </form>
   </div>
@@ -85,81 +84,76 @@
 <!-- ── APP SCREEN ── -->
 <div id="appScreen" style="display:none">
 
-<div class="header">
-  <div class="header-left">
-    <span class="header-greeting" id="headerGreeting"></span>
-  </div>
-  <div class="header-center">
-    <div style="display:flex;align-items:center;gap:9px;justify-content:center">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+<a class="skip-link" href="#mainContent">Ir para o orçamento</a>
+<header class="header">
+  <div class="header-inner">
+    <div class="wordmark">
+      <span class="wordmark-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/>
         <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/>
         <path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>
-      </svg>
-      <h1>Controle de Gastos</h1>
+      </svg></span>
+      <span>Controle de Gastos</span>
     </div>
-    <div class="header-sub">Finanças pessoais</div>
-  </div>
-  <div class="header-right">
+    <div class="header-right">
+      <span class="header-greeting" id="headerGreeting"></span>
     <label class="theme-picker"><span>Tema</span><select data-theme-select aria-label="Tema de cores"><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
-    <div class="month-chip" id="monthChip" role="button" tabindex="0" aria-expanded="false" aria-label="Escolher mês" onclick="toggleMonthDropdown()">
-      <span class="month-chip-label">Mês</span>
-      <span class="month-chip-value" id="monthChipValue">—</span>
-      <span class="month-chip-arrow">▾</span>
-      <div class="month-dropdown" id="monthDropdown" role="listbox" aria-label="Meses"></div>
-    </div>
-    <div class="header-sep"></div>
     <button class="header-logout-btn" id="logoutBtn" onclick="handleLogout()" title="Sair">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
       Sair
     </button>
+    </div>
+  </div>
+</header>
+
+<main class="main" id="mainContent" tabindex="-1">
+  <div class="period-header">
+    <div>
+      <p class="period-label">Orçamento mensal</p>
+      <h1 id="monthChipValue">Mês atual</h1>
+    </div>
+    <div class="period-tools">
+      <button id="syncStatus" type="button" onclick="openSyncDetails()" hidden>Verificando salvamento…</button>
+      <select class="period-select" id="monthDropdown" aria-label="Escolher mês" data-native>
+        <option value="">Mês atual</option>
+      </select>
+<div class="csv-fab" id="csvFab">
+  <button class="csv-fab-btn" id="csvFabBtn" type="button" aria-controls="csvMenu" aria-expanded="false" onclick="toggleCsvMenu()">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    Arquivos
+  </button>
+  <div class="csv-menu" id="csvMenu" hidden>
+    <div class="csv-menu-group-label">Exportar</div>
+    <button class="csv-menu-item" onclick="closeCsvMenu();exportCSV()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>Exportar CSV</span>
+    </button>
+    <button class="csv-menu-item" onclick="closeCsvMenu();exportPDF()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      <span>Exportar PDF</span>
+    </button>
+    <div class="csv-menu-divider"></div>
+    <div class="csv-menu-group-label">Importar</div>
+    <button class="csv-menu-item" onclick="closeCsvMenu();triggerImport()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <span>Importar CSV</span>
+    </button>
   </div>
 </div>
-
-<div class="save-toolbar"><button id="syncStatus" type="button" onclick="openSyncDetails()" hidden>Verificando salvamento…</button></div>
-<div class="main">
-
-  <div class="income-banner">
-    <div class="income-top">
-      <div class="income-left">
-        <div class="income-section-label">Rendas do mês</div>
-        <div class="income-rows" id="income-rows"></div>
-        <div class="income-actions-row">
-          <button class="add-income-btn" onclick="addIncomeRow()">+ Adicionar renda adicional</button>
-          <button class="copy-month-btn" onclick="openCopyModal()">↩ Copiar mês anterior</button>
-        </div>
-      </div>
-      <div class="income-stats">
-        <div class="stat-pill"><label>Renda total</label><div class="val neu" id="stat-renda">R$ 0,00</div></div>
-        <div class="stat-pill"><label>Despesas</label><div class="val neu" id="stat-despesas">R$ 0,00</div></div>
-        <div class="stat-pill"><label>Saldo</label><div class="val neu" id="stat-saldo">R$ 0,00</div></div>
-      </div>
     </div>
   </div>
 
-  <section id="invoicePanel" aria-label="Faturas importadas" hidden></section>
-  <div class="summary-row">
-    <div class="chart-card">
-      <div class="chart-card-title">Distribuição de Despesas</div>
-      <div class="chart-wrap">
-        <canvas id="donutChart" width="180" height="180"></canvas>
-        <div class="chart-center">
-          <div class="chart-center-label">total</div>
-          <div class="chart-center-val" id="chart-total">R$ 0,00</div>
-        </div>
-      </div>
-      <div class="chart-legend" id="chart-legend"></div>
-    </div>
-    <div class="categories-pct">
-      <div class="categories-pct-title">% da renda por categoria</div>
-      <div id="pct-list"></div>
-    </div>
-  </div>
+  <div class="month-content">
+  <dl class="income-stats" aria-label="Resumo do mês">
+    <div class="stat-pill stat-balance"><dt>Saldo do mês</dt><dd class="val neu" id="stat-saldo">R$ 0,00</dd></div>
+    <div class="stat-pill"><dt><a href="#incomeHeading">Renda total</a></dt><dd class="val neu" id="stat-renda">R$ 0,00</dd></div>
+    <div class="stat-pill"><dt>Despesas</dt><dd class="val neu" id="stat-despesas">R$ 0,00</dd></div>
+  </dl>
 
-  <div id="sections-container"></div>
-
-  <div style="display:flex;justify-content:center;gap:10px;padding:4px 0 0;flex-wrap:wrap">
-    <button class="new-section-btn" onclick="openNewSectionModal()">
+  <section class="ledger-intro" aria-labelledby="categoryHeading">
+    <div class="ledger-heading"><h2 id="categoryHeading">Lançamentos do mês</h2></div>
+    <div class="ledger-actions">
+    <button class="new-section-btn primary-action" onclick="openNewSectionModal()">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       Nova categoria
     </button>
@@ -175,16 +169,16 @@
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
       Relatório anual
     </button>
-    <button class="new-section-btn check-mode-launch-btn" onclick="toggleCheckMode()">
+    <button class="new-section-btn check-mode-launch-btn" aria-pressed="false" onclick="toggleCheckMode()">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
       Modo conferência
     </button>
-  </div>
-
+    </div>
+  </section>
   <div class="check-mode-bar" id="checkModeBar" hidden>
     <div class="check-mode-info">
       <span class="check-mode-title">Modo conferência</span>
-      <span class="check-mode-progress" id="checkModeProgress">0/0 itens conferidos</span>
+      <span class="check-mode-progress" id="checkModeProgress" role="status">0/0 itens conferidos</span>
     </div>
     <div class="check-mode-track"><div class="check-mode-fill" id="checkModeFill"></div></div>
     <div class="check-mode-actions">
@@ -193,8 +187,43 @@
     </div>
   </div>
 
-  <div style="padding-bottom:8px"></div>
-</div>
+
+  <div class="workspace">
+    <section id="invoicePanel" aria-label="Faturas importadas" hidden></section>
+    <div class="ledger" aria-labelledby="categoryHeading" role="region">
+      <div id="sections-container"></div>
+    </div>
+    <div class="month-side">
+      <section class="income-banner" aria-labelledby="incomeHeading">
+        <h2 class="income-section-label" id="incomeHeading" tabindex="-1">Rendas do mês</h2>
+        <div class="income-rows" id="income-rows"></div>
+        <div class="income-actions-row">
+          <button class="add-income-btn" onclick="addIncomeRow()">+ Adicionar renda</button>
+          <button class="copy-month-btn" onclick="openCopyModal()">Copiar mês anterior</button>
+        </div>
+      </section>
+  <div class="summary-row">
+    <div class="chart-card">
+      <h2 class="chart-card-title">Distribuição das despesas</h2>
+      <div class="chart-wrap">
+        <canvas id="donutChart" aria-hidden="true" width="180" height="180"></canvas>
+        <div class="chart-center">
+          <div class="chart-center-label">total</div>
+          <div class="chart-center-val" id="chart-total">R$ 0,00</div>
+        </div>
+      </div>
+      <div class="chart-legend" id="chart-legend"></div>
+    </div>
+    <div class="categories-pct">
+      <h2 class="categories-pct-title">Quanto da renda foi gasto</h2>
+      <div id="pct-list"></div>
+    </div>
+  </div>
+
+    </div>
+  </div>
+  </div>
+</main>
 
 <footer class="app-footer">
   <div class="footer-credits">
@@ -206,39 +235,14 @@
     <span class="footer-sep">·</span>
     <button type="button" class="release-notes-link" onclick="openLatestUpdates()">Novidades do app</button>
   </div>
-</footer>
-
-<!-- Exportar floating button -->
-<div class="csv-fab" id="csvFab">
-  <div class="csv-menu" id="csvMenu">
-    <div class="csv-menu-group-label">Exportar</div>
-    <button class="csv-menu-item" onclick="exportCSV();closeCsvMenu()">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      <span>Exportar CSV</span>
-    </button>
-    <button class="csv-menu-item" onclick="exportPDF();closeCsvMenu()">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-      <span>Exportar PDF</span>
-    </button>
-    <div class="csv-menu-divider"></div>
-    <div class="csv-menu-group-label">Importar</div>
-    <button class="csv-menu-item" onclick="triggerImport();closeCsvMenu()">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-      <span>Importar CSV</span>
-    </button>
-  </div>
-  <button class="csv-fab-btn" id="csvFabBtn" onclick="toggleCsvMenu()">
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-    Arquivos
-  </button>
-</div>
-<input type="file" id="csvFileInput" accept=".csv" style="display:none">
-
-<!-- Feedback floating button -->
 <div class="feedback-fab" id="feedbackFab">
-  <div class="feedback-fab-menu" id="feedbackFabMenu">
+  <button class="feedback-fab-btn" id="feedbackFabBtn" type="button" aria-controls="feedbackFabMenu" aria-expanded="false" onclick="toggleFeedbackMenu()">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    Feedback
+  </button>
+  <div class="feedback-fab-menu" id="feedbackFabMenu" hidden>
     <form id="feedbackForm" autocomplete="off">
-      <div class="feedback-fab-label">Deixe seu feedback</div>
+      <label class="feedback-fab-label" for="feedbackText">Deixe seu feedback</label>
       <textarea
         id="feedbackText"
         class="feedback-fab-textarea"
@@ -252,11 +256,11 @@
       </div>
     </form>
   </div>
-  <button class="feedback-fab-btn" id="feedbackFabBtn" onclick="toggleFeedbackMenu()">
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-    Feedback
-  </button>
+
 </div>
+</footer>
+
+<input type="file" id="csvFileInput" accept=".csv" style="display:none">
 
 <!-- Modal: Compra parcelada -->
 <div class="modal-overlay" id="parcelModal" role="dialog" aria-modal="true" aria-labelledby="parcelModalTitle">
@@ -267,19 +271,19 @@
     </div>
     <div class="modal-body" style="display:flex;flex-direction:column;gap:14px">
       <div>
-        <label style="font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);display:block;margin-bottom:6px">Descrição</label>
+        <label for="parcelTitle" style="font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);display:block;margin-bottom:6px">Descrição</label>
         <input id="parcelTitle" type="text" placeholder="Ex: TV Samsung, Notebook…" class="modal-input"
           onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border)'">
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
         <div>
-          <label style="font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);display:block;margin-bottom:6px">Valor total (R$)</label>
+          <label for="parcelTotal" style="font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);display:block;margin-bottom:6px">Valor total (R$)</label>
           <input id="parcelTotal" type="number" placeholder="0,00" step="0.01" min="0" class="modal-input"
             onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border)'"
             oninput="updateParcelPreview()">
         </div>
         <div>
-          <label style="font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);display:block;margin-bottom:6px">Nº de parcelas</label>
+          <label for="parcelCount" style="font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);display:block;margin-bottom:6px">Nº de parcelas</label>
           <input id="parcelCount" type="number" placeholder="Ex: 12" min="2" max="60" step="1" class="modal-input"
             onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border)'"
             oninput="updateParcelPreview()">
@@ -313,7 +317,7 @@
     <div class="modal-body">
       <p class="modal-desc">Dê um nome para a categoria e adicione os itens iniciais.</p>
       <div style="margin-bottom:14px">
-        <label style="font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);display:block;margin-bottom:6px">Nome da categoria</label>
+        <label for="newSectionTitle" style="font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);display:block;margin-bottom:6px">Nome da categoria</label>
         <input id="newSectionTitle" type="text" placeholder="Ex: Educação, Pets, Presentes…" class="modal-input"
           onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border)'">
       </div>
@@ -416,7 +420,7 @@
         </div>
 
         <div>
-          <label style="font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);display:block;margin-bottom:6px">Cole o CSV aqui ou carregue um arquivo</label>
+          <label for="importCsvTextarea" style="font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);display:block;margin-bottom:6px">Cole o CSV aqui ou carregue um arquivo</label>
           <textarea id="importCsvTextarea" class="import-textarea" placeholder="Renda principal;3500,00&#10;&#10;Supermercado;color:#2D6A4F;bg:#E8F5EE&#10;Alimentos;320,50&#10;…"></textarea>
           <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
             <button class="modal-btn-secondary" style="font-size:12px;padding:7px 14px" onclick="document.getElementById('csvImportFileInput').click()">
@@ -428,7 +432,7 @@
           <input type="file" id="csvImportFileInput" accept=".csv" style="display:none">
         </div>
 
-        <div id="importParseError" style="display:none;background:var(--danger-light);border:1px solid #f5c6c0;border-radius:8px;padding:10px 14px;font-size:12px;color:var(--danger)"></div>
+        <div id="importParseError" role="alert" style="display:none;background:var(--danger-light);border:1px solid #f5c6c0;border-radius:8px;padding:10px 14px;font-size:12px;color:var(--danger)"></div>
       </div>
 
       <!-- Passo 2: Preview -->

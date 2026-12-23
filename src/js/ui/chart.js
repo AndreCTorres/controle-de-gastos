@@ -68,15 +68,17 @@ export function updateSummary(secTotals, renda, totalDesp) {
     el.appendChild(pctEl);
     leg.appendChild(el);
   });
-  if (distributionTotal === 0) {
-    leg.innerHTML = '<div style="font-size:11px;color:var(--muted);opacity:0.6">Nenhuma despesa registrada</div>';
+  if (!leg.childElementCount) {
+    const empty = document.createElement('p');
+    empty.className = 'summary-empty';
+    empty.textContent = 'Nenhuma despesa registrada.';
+    leg.append(empty);
   }
 
   const pctList = document.getElementById('pct-list');
   pctList.innerHTML = '';
-  secTotals.forEach(s => {
+  secTotals.filter(s => s.total !== 0).forEach(s => {
     const pctRenda = renda > 0 ? Math.round(s.total / renda * 100) : 0;
-    const pctDesp  = pct(s.total, distributionTotal);
     const safeColor = /^#[0-9A-Fa-f]{3,8}$/.test(s.color || '') ? s.color : '#888';
 
     const item = document.createElement('div');
@@ -93,8 +95,7 @@ export function updateSummary(secTotals, renda, totalDesp) {
     infoEl.className = 'pct-item-info';
     infoEl.append(`${fmt(s.total)} · `);
     const strong = document.createElement('strong');
-    strong.style.color = safeColor;
-    strong.textContent = `${pctRenda}% da renda`;
+    strong.textContent = renda > 0 ? `${pctRenda}% da renda` : 'Sem renda registrada';
     infoEl.appendChild(strong);
 
     head.appendChild(nameEl);
@@ -104,7 +105,7 @@ export function updateSummary(secTotals, renda, totalDesp) {
     track.className = 'pct-bar-track';
     const fill = document.createElement('div');
     fill.className = 'pct-bar-fill';
-    fill.style.width = Math.max(0,Math.min(pctDesp, 100)) + '%';
+    fill.style.width = Math.max(0,Math.min(pctRenda, 100)) + '%';
     fill.style.background = safeColor;
     track.appendChild(fill);
 
@@ -112,6 +113,13 @@ export function updateSummary(secTotals, renda, totalDesp) {
     item.appendChild(track);
     pctList.appendChild(item);
   });
+
+  if (!pctList.childElementCount) {
+    const empty = document.createElement('p');
+    empty.className = 'summary-empty';
+    empty.textContent = 'Os gastos por categoria aparecem aqui.';
+    pctList.append(empty);
+  }
 
   document.querySelectorAll('.section[data-sid]').forEach(el => {
     const sid = el.dataset.sid;

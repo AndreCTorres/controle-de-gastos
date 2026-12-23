@@ -34,7 +34,13 @@ window.renderInvoicePanel=function(){
   if(Number(invoice.carryover_cents)!==0)paragraph(card,'Saldo anterior: '+money(invoice.carryover_cents)+' — incluído no total a pagar, separado das compras deste ciclo.','invoice-details');
   if(Number(invoice.rounding_cents)!==0)paragraph(card,'Ajuste de centavos do documento: '+money(invoice.rounding_cents),'invoice-details');
   const actions=document.createElement('div');actions.className='invoice-actions';
-  const review=document.createElement('button');review.type='button';review.className='modal-btn-primary';review.textContent=summary.review.length?'Revisar '+summary.review.length+' classificações':'Ver classificações';review.onclick=()=>openReview(invoice);actions.append(review);
+  const review = document.createElement('button');
+  review.type = 'button';
+  review.className = 'modal-btn-primary';
+  const pending = summary.review.length;
+  review.textContent = pending > 0 ? `Revisar ${pending} ${pending === 1 ? 'lançamento' : 'lançamentos'}` : 'Ver classificações';
+  review.onclick = () => openReview(invoice);
+  actions.append(review);
   const email=document.createElement('a');email.textContent='Ver e-mail da fatura';email.href='https://mail.google.com/mail/u/?authuser='+encodeURIComponent(state.userEmail)+'#all/'+encodeURIComponent(invoice.source_message_id);email.target='_blank';email.rel='noopener noreferrer';actions.append(email);
   const undo=document.createElement('button');undo.type='button';undo.className='invoice-undo';undo.textContent='Desfazer importação';
   undo.onclick=()=>showConfirmToast(msg=>{msg.textContent='Remover somente os lançamentos desta fatura? Rendas e outros dados do mês serão mantidos. A automação respeitará essa decisão e não importará esta fatura novamente.';},[{label:'Desfazer',onClick:async()=>{
@@ -57,9 +63,22 @@ function drawReview(){
  for(const item of items){
   const sec=state.sections.find(s=>s.items.some(i=>i.id===item.id)),row=document.createElement('div');row.className='invoice-review-row';
   const info=document.createElement('div');const label=document.createElement('strong');label.textContent=item.label;info.append(label);
-  paragraph(info,[item.transactionDate?.split('-').reverse().join('/'),item.cardLast4?'Cartão •'+item.cardLast4:'NuPay/crédito sem cartão identificado',money(item.originalAmountCents)].filter(Boolean).join(' · '),'invoice-details');
+  const ownerConflict = item.categoryOrigin === 'owner_conflict' && item.needsReview;
+  const cardLabel = item.sourceCardLast4
+    ? `Cartão no PDF •${item.sourceCardLast4}`
+    : item.cardLast4 ? `Cartão atribuído •${item.cardLast4}` : 'Sem cartão identificado';
+  paragraph(info,[item.transactionDate?.split('-').reverse().join('/'),cardLabel,money(item.originalAmountCents)].filter(Boolean).join(' · '),'invoice-details');
   const select=document.createElement('select');select.dataset.itemId=item.id;select.setAttribute('aria-label','Categoria de '+item.label);
-  for(const section of state.sections.filter(s=>s.id!=='nbcat_carryover')){const option=document.createElement('option');option.value=section.id;option.textContent=section.title;option.selected=section.id===sec.id;select.append(option);}
+  if (ownerConflict) {
+    const reason = paragraph(info, 'O histórico sugere uma categoria de outro titular.', 'invoice-details invoice-conflict');
+    reason.id = `invoice-owner-conflict-${item.id}`;
+    select.setAttribute('aria-describedby', reason.id);
+    select.append(new Option('Escolha uma categoria', '', true, true));
+  }
+  for (const section of state.sections) {
+    if (section.id === 'nbcat_carryover' || (ownerConflict && section.id === sec.id)) continue;
+    select.append(new Option(section.title, section.id, false, section.id === sec.id));
+  }
   row.append(info,select);body.append(row);
  }
  document.getElementById('invoiceReviewSave').disabled=!items.length;
@@ -67,9 +86,16 @@ function drawReview(){
 window.closeInvoiceReview=()=>closeModal('invoiceReviewModal');
 document.getElementById('invoiceReviewAll').addEventListener('change',drawReview);
 window.confirmInvoiceReview=async()=>{
- if(state.busy||!reviewing)return;const button=document.getElementById('invoiceReviewSave');button.disabled=true;state.busy=true;
+ if(state.busy||!reviewing)return;
+ const choices = [...document.querySelectorAll('#invoiceReviewBody select')]
+  .filter(select => select.value)
+  .map(select => ({itemId:select.dataset.itemId,sectionId:select.value}));
+ if (!choices.length) {
+  window.showToast('Escolha a categoria dos lançamentos que deseja confirmar.', 'info');
+  return;
+ }
+ const button=document.getElementById('invoiceReviewSave');button.disabled=true;state.busy=true;
  try{
-  const choices=[...document.querySelectorAll('#invoiceReviewBody select')].map(s=>({itemId:s.dataset.itemId,sectionId:s.value}));
   const data=applyInvoiceCategories(snapshotCurrent(),reviewing.id,choices);state.incomes=data.incomes;state.sections=data.sections;
   renderIncomes();renderSections();recalc();await persistData();closeModal('invoiceReviewModal');window.showToast('Categorias confirmadas. As correções serão usadas nas próximas faturas.');
  }catch{window.showToast('As categorias ficaram no dispositivo. Confira o salvamento para concluir.','error');}

@@ -62,6 +62,7 @@ function showAuth() {
 // ── Tab switch ──
 function switchAuthTab(tab) {
   const isLogin = tab === 'login';
+  document.getElementById('forgotForm').style.display  = 'none';
   document.getElementById('loginForm').style.display  = isLogin ? 'flex' : 'none';
   document.getElementById('signupForm').style.display = isLogin ? 'none' : 'flex';
   document.getElementById('tabLogin').classList.toggle('active',  isLogin);
@@ -76,14 +77,15 @@ document.getElementById('backToLoginBtn').addEventListener('click', () => hideFo
 // ── Forgot password form visibility ──
 function showForgotForm() {
   document.getElementById('loginForm').style.display  = 'none';
+  document.getElementById('signupForm').style.display = 'none';
   document.getElementById('forgotForm').style.display = 'flex';
+  document.getElementById('forgotEmail').focus();
   document.getElementById('tabLogin').classList.remove('active');
   document.getElementById('tabSignup').classList.remove('active');
 }
 function hideForgotForm() {
-  document.getElementById('forgotForm').style.display = 'none';
-  document.getElementById('loginForm').style.display  = 'flex';
-  document.getElementById('tabLogin').classList.add('active');
+  switchAuthTab('login');
+  document.getElementById('forgotBtn').focus();
 }
 
 // ── Rate limiting no cliente (camada extra — o Supabase também limita no servidor) ──

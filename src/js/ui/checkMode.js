@@ -32,7 +32,10 @@ window.updateCheckModeUI = function updateCheckModeUI() {
 
   document.body.classList.toggle('check-mode-active', state.checkMode);
   bar.hidden = !state.checkMode;
-  if (launchBtn) launchBtn.classList.toggle('active', state.checkMode);
+  if (launchBtn) {
+    launchBtn.classList.toggle('active', state.checkMode);
+    launchBtn.setAttribute('aria-pressed', String(state.checkMode));
+  }
   progress.textContent = `${checked}/${total} itens conferidos`;
   fill.style.width = `${pct}%`;
 
@@ -47,6 +50,9 @@ window.updateCheckModeUI = function updateCheckModeUI() {
 };
 
 window.toggleCheckMode = function toggleCheckMode() {
+  if (state.checkMode && document.getElementById('checkModeBar').contains(document.activeElement)) {
+    document.querySelector('.check-mode-launch-btn')?.focus();
+  }
   state.checkMode = !state.checkMode;
   window.updateCheckModeUI();
   window.showToast(state.checkMode

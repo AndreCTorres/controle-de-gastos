@@ -27,6 +27,7 @@ window.addNewSectionItem = function() {
   const input = document.createElement('input');
   input.type        = 'text';
   input.placeholder = 'Nome do item';
+  input.setAttribute('aria-label', 'Nome do item inicial');
   input.className   = 'modal-input';
   input.addEventListener('focus', () => { input.style.borderColor = 'var(--primary)'; });
   input.addEventListener('blur',  () => { input.style.borderColor = 'var(--border)'; });

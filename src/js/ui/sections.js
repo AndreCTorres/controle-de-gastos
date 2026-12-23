@@ -308,16 +308,23 @@ export function openMovePopover(rowEl, iid, fromSid) {
 
   actionsEl.appendChild(popover);
 
-  setTimeout(() => popover.classList.add('open'), 0);
+  popover.classList.add('open');
   _activeMovePopover = popover;
 }
 
 export function closeMovePopover() {
   if (_activeMovePopover) {
+    if (_activeMovePopover.contains(document.activeElement)) {
+      _activeMovePopover.parentElement.querySelector('.move-btn')?.focus();
+    }
     _activeMovePopover.remove();
     _activeMovePopover = null;
   }
 }
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && _activeMovePopover) closeMovePopover();
+});
 
 // Close popover when clicking outside
 document.addEventListener('click', (e) => {
@@ -339,10 +346,10 @@ export function buildItemRow(item, sid) {
     <button class="item-check-toggle" type="button" title="Marcar como conferido" aria-label="Marcar item como conferido">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
     </button>
-    <div class="item-label"><input class="label-input" type="text" placeholder="Nome do item" maxlength="120" value="${String(item.label || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></div>
+    <div class="item-label"><input class="label-input" aria-label="Nome do lançamento" type="text" placeholder="Nome do item" maxlength="120" value="${String(item.label || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></div>
     <div class="item-amount">
       <span class="prefix">R$</span>
-      <input class="amount-input" type="number" placeholder="—" step="0.01" min="-9999999" max="9999999" value="${item.val === '' ? '' : (cents(item.val)/100).toFixed(2)}">
+      <input class="amount-input" aria-label="Valor do lançamento em reais" type="number" placeholder="—" step="0.01" min="-9999999" max="9999999" value="${item.val === '' ? '' : (cents(item.val)/100).toFixed(2)}">
     </div>
     <div class="item-actions">
       <button class="move-btn" title="Mover para outra categoria" aria-label="Mover item para outra categoria">
@@ -454,7 +461,6 @@ function _doRemoveSection(secId){
 // ── Build a section card ──
 export function buildSection(sec) {
   const safeColor = /^#[0-9A-Fa-f]{3,8}$/.test(sec.color || '') ? sec.color : '#888888';
-  const safeBg    = /^#[0-9A-Fa-f]{3,8}$/.test(sec.bg    || '') ? sec.bg    : '#F0F0F0';
 
   const div       = document.createElement('div');
   div.className   = 'section';
@@ -462,7 +468,7 @@ export function buildSection(sec) {
   div.innerHTML = `
     <div class="section-head">
       <div class="section-head-title-row">
-        <span class="section-tag" style="--category-color:${safeColor};color:${safeColor};background:${safeBg}"></span>
+        <h3 class="section-tag" style="--category-color:${safeColor}"></h3>
       </div>
       <div class="section-goal-indicator"></div>
       <div class="section-head-bottom">
@@ -564,5 +570,12 @@ export function buildSection(sec) {
 export function renderSections() {
   const wrap = document.getElementById('sections-container');
   wrap.innerHTML = '';
+  if (!state.sections.length) {
+    const empty = document.createElement('p');
+    empty.className = 'ledger-empty';
+    empty.textContent = 'Nenhuma categoria neste mês. Use “Nova categoria” para começar.';
+    wrap.appendChild(empty);
+    return;
+  }
   state.sections.forEach(sec => wrap.appendChild(buildSection(sec)));
 }

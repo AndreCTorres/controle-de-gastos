@@ -35,8 +35,8 @@ export function buildIncomeRow(income) {
   row.dataset.iid = income.id;
   const canRemove = income.id !== 'main';
   row.innerHTML = `
-    <div class="income-label"><input type="text" placeholder="Nome da renda" maxlength="80" value="${String(income.label || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></div>
-    <div class="income-input-wrap"><span>R$</span><input class="income-input" type="number" placeholder="0,00" step="0.01" min="0" max="9999999" value="${income.val === '' ? '' : (cents(income.val)/100).toFixed(2)}"></div>
+    <div class="income-label"><input type="text" aria-label="Nome da renda" placeholder="Nome da renda" maxlength="80" value="${String(income.label || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></div>
+    <div class="income-input-wrap"><span>R$</span><input class="income-input" aria-label="Valor da renda em reais" type="number" placeholder="0,00" step="0.01" min="0" max="9999999" value="${income.val === '' ? '' : (cents(income.val)/100).toFixed(2)}"></div>
     ${canRemove ? '<button class="remove-income-btn" title="Remover renda" aria-label="Remover renda adicional">×</button>' : ''}
   `;
   row.querySelector('.income-input').addEventListener('input', e => {

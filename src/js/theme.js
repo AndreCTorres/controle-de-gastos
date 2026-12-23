@@ -8,7 +8,7 @@
     const dark = preference === 'dark' || (preference === 'system' && media.matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#111923' : '#F2EFE9');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#19211c' : '#f4f1e9');
     document.querySelectorAll('[data-theme-select]').forEach(select => { select.value = preference; select.dispatchEvent(new Event('select:sync')); });
     window.dispatchEvent(new CustomEvent('themechange'));
   }
