@@ -2,6 +2,7 @@ import { cents } from '../finance.js';
 import { state } from '../state.js';
 import { fmt } from '../utils.js';
 import { updateSummary } from './chart.js';
+import { updateInstallmentNotices } from './installment-notices.js';
 import { scheduleSave } from '../persist.js';
 
 // ── Recalculate totals and update the UI ──
@@ -55,6 +56,7 @@ export function recalc(save = true) {
   ss.className   = 'val ' + (saldo >= 0 ? 'pos' : 'neg');
 
   updateSummary(secTotals, renda, totalDesp);
+  updateInstallmentNotices();
   window.renderInvoicePanel?.();
   window.updateCheckModeUI?.();
   if (save) scheduleSave();

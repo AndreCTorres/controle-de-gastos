@@ -38,6 +38,43 @@ async function renderFixture(page){
  });
 }
 const menu=page=>page.locator('.select-menu:not([hidden])');
+test('installment category notice exposes the previous month by hover, keyboard and touch',async t=>{
+ const page=await pageFor(t,{viewport:{width:320,height:860},isMobile:true,hasTouch:true});
+ await renderFixture(page);
+ await page.evaluate(async()=>{
+  const {state}=await import('/js/state.js');
+  const {repository}=await import('/js/db.js');
+  const item={id:'p8',label:'Compra parcelada (8/10)',val:'18.14',parcel:true,purchaseId:'same-purchase',parcelNumber:8,parcelCount:10};
+  state.userId='local-fixture';state.currentYear=2027;state.currentMonth=0;
+  state.sections=[
+   {id:'old',title:'Casa',color:'#295343',items:[]},
+   {id:'new',title:'Compras',color:'#80511E',items:[item]},
+  ];
+  repository.load=async(type,month,year)=>{
+   if(type!=='month'||month!==11||year!==2026)throw Error('Período inesperado');
+   return {sections:[{id:'old',title:'Casa',items:[{...item,id:'p7',label:'Compra parcelada (7/10)',parcelNumber:7}]}]};
+  };
+  (await import('/js/ui/sections.js')).renderSections();
+  (await import('/js/ui/recalc.js')).recalc(false);
+ });
+ const button=page.getByRole('button',{name:/Categoria diferente no mês anterior/});
+ await button.waitFor();
+ assert.match(await button.getAttribute('title'),/dezembro de 2026.*7\/10.*Casa/);
+ await button.press('Enter');
+ assert.equal(await page.locator('.installment-note-text').isVisible(),true);
+ assert.equal(await button.getAttribute('aria-expanded'),'true');
+ await page.locator('.item-row[data-iid="p8"]').screenshot({path:'.review/aviso-parcelas-celular.png',animations:'disabled'});
+ await button.tap();
+ assert.equal(await page.locator('.installment-note-text').isVisible(),false);
+ assert.equal(await page.locator('html').evaluate(el=>el.scrollWidth<=innerWidth),true);
+ await page.evaluate(async()=>{
+  const {state}=await import('/js/state.js');
+  state.sections[0].items.push(state.sections[1].items.pop());
+  (await import('/js/ui/sections.js')).renderSections();
+  (await import('/js/ui/recalc.js')).recalc(false);
+ });
+ assert.equal(await button.count(),0);
+});
 test('password reset stays on its own screen and returns focus to login',async t=>{
  const page=await pageFor(t);
  const forgot=page.getByRole('button',{name:'Esqueci minha senha'});

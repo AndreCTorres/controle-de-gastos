@@ -3,6 +3,8 @@ import { state } from '../state.js';
 import { repository } from '../db.js';
 import { persistData,snapshotCurrent } from '../persist.js';
 import { invoiceSummary,applyInvoiceCategories } from '../invoice-model.js';
+import { installmentRowKey } from '../installment-history.js';
+import { getInstallmentNotices, installmentNoticeText } from './installment-notices.js';
 import { fmt } from '../utils.js';
 import { openModal,closeModal } from './modal.js';
 import { renderIncomes } from './income.js';
@@ -59,6 +61,7 @@ function drawReview(){
  if(!reviewing)return;const body=document.getElementById('invoiceReviewBody');body.replaceChildren();
  const all=document.getElementById('invoiceReviewAll').checked,summary=invoiceSummary(state.sections,reviewing);
  const items=all?summary.transactions:summary.review;
+ const historyNotices = getInstallmentNotices();
  document.getElementById('invoiceReviewCount').textContent=items.length+' lançamentos exibidos. Os valores são os da fatura; escolha a categoria de cada um.';
  for(const item of items){
   const sec=state.sections.find(s=>s.items.some(i=>i.id===item.id)),row=document.createElement('div');row.className='invoice-review-row';
@@ -68,6 +71,8 @@ function drawReview(){
     ? `Cartão no PDF •${item.sourceCardLast4}`
     : item.cardLast4 ? `Cartão atribuído •${item.cardLast4}` : 'Sem cartão identificado';
   paragraph(info,[item.transactionDate?.split('-').reverse().join('/'),cardLabel,money(item.originalAmountCents)].filter(Boolean).join(' · '),'invoice-details');
+  const previousCategory = historyNotices.get(installmentRowKey(sec.id, item.id));
+  if (previousCategory) paragraph(info, installmentNoticeText(previousCategory), 'invoice-details invoice-conflict');
   const select=document.createElement('select');select.dataset.itemId=item.id;select.setAttribute('aria-label','Categoria de '+item.label);
   if (ownerConflict) {
     const reason = paragraph(info, 'O histórico sugere uma categoria de outro titular.', 'invoice-details invoice-conflict');

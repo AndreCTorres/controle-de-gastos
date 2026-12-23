@@ -2,6 +2,7 @@ import { persistData } from './persist.js';
 import { supabase } from './config.js';
 import { initApp } from './app.js';
 import { state } from './state.js';
+import { resetInstallmentHistory } from './ui/installment-notices.js';
 
 // ── Auth state listener ──
 supabase.auth.onAuthStateChange((event, session) => {
@@ -29,6 +30,7 @@ supabase.auth.onAuthStateChange((event, session) => {
     state.userId = null;
     state.userEmail = '';
     state.userMeta = {};
+    resetInstallmentHistory();
     clearTimeout(state.saveTimer);state.saveTimer=null;state.monthReady=false;state.isInitializing=false;state.sections=[];state.incomes=[];
     state.appReady = false;
     document.querySelectorAll('.modal-overlay.open').forEach(el=>el.classList.remove('open'));

@@ -393,7 +393,7 @@ export function buildItemRow(item, sid) {
   });
   row.addEventListener('click', e => {
     if (!state.checkMode) return;
-    if (e.target.closest('button, input, .item-actions')) return;
+    if (e.target.closest('button, input, .item-actions, .installment-note-text')) return;
     window.toggleItemChecked?.(sid, item.id);
   });
   row.classList.toggle('checked', !!item.checked);

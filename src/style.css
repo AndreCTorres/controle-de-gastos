@@ -266,6 +266,34 @@ button { cursor: pointer; }
 .item-row:last-child { border-bottom: 0; }
 .item-row:hover, .item-row:focus-within { background: var(--surface-hover); }
 .item-label { display: flex; align-items: center; flex: 1; min-width: 0; }
+.installment-note {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-inline-start: .25rem;
+  border: 1px solid var(--warning);
+  border-radius: 50%;
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-size: .875rem;
+  font-weight: 700;
+}
+.installment-note:hover, .installment-note[aria-expanded="true"] { background: var(--warning); color: var(--card); }
+.item-row:has(.installment-note-text:not([hidden])) { flex-wrap: wrap; }
+.installment-note-text {
+  flex-basis: 100%;
+  grid-column: 1/-1;
+  margin: 0 0 .5rem;
+  padding: .5rem .625rem;
+  border-inline-start: 2px solid var(--warning);
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-size: .8125rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
 .item-label input, .item-amount input {
   min-height: 2.5rem;
   background: transparent;
@@ -1357,6 +1385,7 @@ body.check-mode-active .item-label input,body.check-mode-active .item-amount inp
   .modal-input, .import-textarea, .name-field input, .goal-input { font-size: 1rem; }
   .item-amount { margin-left: 1.25rem; }
   .item-actions { width: auto; }
+  .installment-note { width: 2rem; height: 2rem; }
   .item-actions > button { width: 2.25rem; height: 2.25rem; }
   .modal-header { padding: 1rem 1rem 0; }
   .modal-body { padding: .75rem 1rem; }
@@ -1378,7 +1407,7 @@ body.check-mode-active .item-label input,body.check-mode-active .item-amount inp
 }
 @media print {
   .skip-link, .period-header, .ledger-intro, .income-stats, .check-mode-bar, .feedback-fab,
-  .item-check-toggle, .item-drag-handle, .invoice-review-tag { display: none !important; }
+  .item-check-toggle, .item-drag-handle, .invoice-review-tag, .installment-note, .installment-note-text { display: none !important; }
   .month-content, .workspace, .month-side { display: contents; }
   .chart-card, .categories-pct { flex: 1; }
   .section .section-tag { color: var(--text); }

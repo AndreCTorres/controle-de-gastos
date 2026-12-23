@@ -11,6 +11,7 @@ import './ui/toast.js';
 import './ui/offline.js';
 import { getTotalIncome } from './ui/recalc.js';
 import { renderIncomes } from './ui/income.js';
+import { resetInstallmentHistory } from './ui/installment-notices.js';
 import { renderSections } from './ui/sections.js';
 import { openModal, closeModal } from './ui/modal.js';
 
@@ -44,6 +45,7 @@ export async function loadMonth() {
     state.incomes=data?.incomes??[{id:'main',label:'Renda principal',val:''}];
     state.sections=(data?.sections??structuredClone(DEFAULT_SECTIONS)).map(s=>({...s,bg:s.bg||'#F0F0F0'}));
     state.yearGoals=goals??{};state.invoiceImports=invoices;
+    resetInstallmentHistory();
     renderIncomes();renderSections();resetSaveSnapshot();
     const {recalc}=await import('./ui/recalc.js');recalc(false);
     state.monthReady=true;window.dispatchEvent(new CustomEvent('finance:sync'));return true;
