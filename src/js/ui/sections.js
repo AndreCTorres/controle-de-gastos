@@ -372,6 +372,37 @@ export function buildItemRow(item, sid) {
     rename.addEventListener('click', () => window.openInvoiceName?.(item.id));
     row.querySelector('.del-btn').hidden = true;
   }
+  if (item.invoiceId && (item.invoiceSplitOf || (item.invoicePosition != null && Number(item.originalAmountCents) > 1))) {
+    const sourceId = item.invoiceSplitOf ?? item.id;
+    const split = state.sections.some(section => section.items.some(other => other.invoiceSplitOf === sourceId));
+    const splitButton = document.createElement('button');
+    splitButton.type = 'button';
+    splitButton.className = 'invoice-split-btn';
+    splitButton.textContent = '½';
+    splitButton.title = split || item.invoiceSplitOf ? 'Editar divisão da compra' : 'Dividir valor entre categorias';
+    splitButton.setAttribute('aria-label', splitButton.title + ': ' + item.label);
+    splitButton.addEventListener('click', () => window.openInvoiceSplit?.(sourceId));
+    row.querySelector('.item-actions').append(splitButton);
+    const value = row.querySelector('.amount-input');
+    value.title = 'Clique para ' + (split ? 'editar a divisão' : 'dividir o valor') + ' desta compra';
+    value.addEventListener('click', () => window.openInvoiceSplit?.(sourceId));
+    value.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        window.openInvoiceSplit?.(sourceId);
+      }
+    });
+    if (split || item.invoiceSplitOf) {
+      const badge = document.createElement('span');
+      badge.className = 'invoice-split-tag';
+      badge.textContent = item.invoiceSplitOf ? 'Parte' : 'Dividido';
+      row.querySelector('.item-label').append(badge);
+    }
+    if (item.invoiceSplitOf) {
+      row.querySelector('.clear-btn').hidden = true;
+      row.querySelector('.del-btn').hidden = true;
+    }
+  }
   if (item.invoiceId && cents(item.val) < 0) {
     row.querySelector('.amount-input').title = 'Crédito ou estorno: reduz as despesas da fatura';
     row.querySelector('.amount-input').setAttribute('aria-label', 'Crédito ou estorno de ' + item.label);

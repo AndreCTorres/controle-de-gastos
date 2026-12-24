@@ -130,6 +130,50 @@ test('a card owner conflict already in the owner category can be confirmed there
  assert.match(await row.innerText(),/Confirme esta categoria ou escolha outra/);
  assert.equal(await row.locator('select').inputValue(),'paula');
 });
+test('an imported purchase can be split and restored on a phone without changing the invoice total',async t=>{
+ const page=await pageFor(t,{viewport:{width:360,height:800},isMobile:true,hasTouch:true});
+ await renderFixture(page);
+ await page.evaluate(async()=>{
+  const {state}=await import('/js/state.js');
+  state.sections=[
+   {id:'andre',title:'GERAL (ANDRÉ) - À VISTA',color:'#3D5A80',bg:'#E8F0FA',items:[
+    {id:'charge',label:'Compra conjunta',val:'100.00',source:'nubank',invoiceId:'split-test',invoicePosition:1,originalAmountCents:10000,sourceCardLast4:'2642'},
+   ]},
+   {id:'paula',title:'PAULA',color:'#6B3594',bg:'#F3ECF9',items:[]},
+  ];
+  state.invoiceImports=[{id:'split-test',status:'applied',due_date:'2026-12-14',entry_count:1,total_cents:10000,carryover_cents:0,rounding_cents:0}];
+  (await import('/js/db.js')).repository.flush=async()=>true;
+  (await import('/js/ui/sections.js')).renderSections();
+  (await import('/js/ui/recalc.js')).recalc(false);
+ });
+ await page.getByRole('button',{name:'Dividir valor entre categorias: Compra conjunta'}).click();
+ const dialog=page.getByRole('dialog',{name:'Dividir valor da compra'});
+ assert.equal(await dialog.isVisible(),true);
+ assert.equal(await page.locator('#invoiceSplitCategory').inputValue(),'paula');
+ await page.locator('#invoiceSplitAmount').fill('35.25');
+ assert.match(await page.locator('#invoiceSplitRemaining').innerText(),/64,75/);
+ assert.equal(await page.locator('html').evaluate(el=>el.scrollWidth<=innerWidth),true);
+ await dialog.screenshot({path:'.review/dividir-fatura-celular.png',animations:'disabled'});
+ await page.locator('#invoiceSplitSave').click();
+ await page.waitForTimeout(350);
+ assert.equal(await page.locator('#invoiceSplitError').innerText(),'');
+ await dialog.waitFor({state:'hidden'});
+ const snapshot=()=>page.evaluate(async()=>{
+  const {state}=await import('/js/state.js');
+  const {invoiceSummary}=await import('/js/invoice-model.js');
+  return {left:state.sections[0].items[0].val,part:state.sections[1].items[0]?.val,
+    reconciled:invoiceSummary(state.sections,state.invoiceImports[0]).reconciled};
+ });
+ assert.deepEqual(await snapshot(),{left:'64.75',part:'35.25',reconciled:true});
+ assert.equal(await page.locator('html').evaluate(el=>el.scrollWidth<=innerWidth),true);
+ await page.locator('.section[data-sid="andre"]').screenshot({path:'.review/divisao-fatura-lancamento-celular.png',animations:'disabled'});
+ await page.getByRole('button',{name:'Editar divisão da compra: Compra conjunta'}).click();
+ await page.locator('#invoiceSplitRemove').click();
+ await dialog.waitFor({state:'hidden'});
+ assert.deepEqual(await snapshot(),{left:'100.00',part:undefined,reconciled:true});
+ await page.locator('.section[data-sid="andre"] .amount-input').click();
+ assert.equal(await dialog.isVisible(),true);
+});
 test('theme menu supports mouse, keyboard, cancel, persistence and system changes',async t=>{
  const page=await pageFor(t);const trigger=page.locator('.auth-theme [role="combobox"]');
  await page.locator('.auth-theme .theme-picker>span').first().click();assert.equal(await menu(page).count(),1);

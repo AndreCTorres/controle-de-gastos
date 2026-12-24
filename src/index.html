@@ -633,6 +633,26 @@
   </form>
 </div>
 
+<div class="modal-overlay" id="invoiceSplitModal" role="dialog" aria-modal="true" aria-labelledby="invoiceSplitTitle">
+  <form class="modal" id="invoiceSplitForm">
+    <div class="modal-header"><h2 class="modal-title" id="invoiceSplitTitle">Dividir valor da compra</h2><button type="button" class="modal-close" aria-label="Fechar divisão" onclick="closeInvoiceSplit()">×</button></div>
+    <div class="modal-body invoice-split-body">
+      <p id="invoiceSplitItem" class="invoice-details"></p>
+      <p class="invoice-split-total">Total cobrado no PDF <strong id="invoiceSplitOriginal"></strong></p>
+      <label class="name-field">Parte para outra categoria
+        <select id="invoiceSplitCategory" required></select>
+      </label>
+      <label class="name-field">Valor dessa parte
+        <input id="invoiceSplitAmount" type="number" inputmode="decimal" min="0.01" step="0.01" class="modal-input" required>
+      </label>
+      <p class="invoice-split-remaining">Fica em <span id="invoiceSplitSourceCategory"></span>: <strong id="invoiceSplitRemaining"></strong></p>
+      <p class="invoice-details">A divisão vale só para este lançamento. O total da fatura continua igual.</p>
+      <p id="invoiceSplitError" class="auth-error" role="alert"></p>
+    </div>
+    <div class="modal-footer"><button type="button" class="modal-btn-cancel" onclick="closeInvoiceSplit()">Cancelar</button><button type="button" class="modal-btn-secondary" id="invoiceSplitRemove" hidden>Remover divisão</button><button type="submit" class="modal-btn-primary" id="invoiceSplitSave">Salvar divisão</button></div>
+  </form>
+</div>
+
 <!-- Toast -->
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 

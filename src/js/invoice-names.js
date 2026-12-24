@@ -25,9 +25,12 @@ export function renameInvoiceItem(data, itemId, name, scope, year, month) {
   if (scope === 'merchant' && !invoiceNameKey(item, year, month, scope)) throw Error('Este lançamento permite apenas um nome neste mês.');
   const friendlyName = String(name).trim();
   if (friendlyName.length > 100) throw Error('Use até 100 caracteres para o nome.');
+  const oldLabel = item.label;
   item.originalLabel = originalInvoiceLabel(item);
   item.friendlyName = friendlyName;
   item.nameScope = scope;
   item.label = friendlyName ? friendlyName + (item.parcelNumber ? ` (${item.parcelNumber}/${item.parcelCount})` : '') : item.originalLabel;
+  for(const part of next.sections.flatMap(s => s.items).filter(i => i.invoiceSplitOf === itemId))
+    if(part.label === 'Parte de ' + oldLabel.slice(0,110)) part.label = 'Parte de ' + item.label.slice(0,110);
   return next;
 }

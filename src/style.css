@@ -1295,6 +1295,13 @@ body.check-mode-active .item-label input,body.check-mode-active .item-amount inp
 .item-actions [hidden]{display:none}
 .item-label input[readonly]{cursor:text}
 .invoice-name-body{display:flex;flex-direction:column;gap:15px}
+.invoice-split-body{display:flex;flex-direction:column;gap:14px}
+.invoice-split-total,.invoice-split-remaining{margin:0;padding:12px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface-hover);font-size:13px;line-height:1.5}
+.invoice-split-total strong,.invoice-split-remaining strong{font-variant-numeric:tabular-nums;color:var(--text)}
+.invoice-split-tag{margin-left:5px;padding:2px 5px;border-radius:5px;background:var(--primary-light);color:var(--primary);font-size:10px;font-weight:700;white-space:nowrap}
+#invoiceSplitError:empty{display:none}
+.item-actions>.invoice-split-btn{color:var(--primary);font-size:17px;font-weight:700}
+.modal-footer [hidden]{display:none}
 .field-caption{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.7px}
 .name-field{display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:500;color:var(--text)}
 .name-field input,.name-field select{width:100%;min-width:0;font:inherit;border:1px solid var(--border);border-radius:8px;padding:11px 12px;min-height:44px}
@@ -1351,6 +1358,7 @@ body.check-mode-active .item-label input,body.check-mode-active .item-amount inp
 .invoice-review-row .select-trigger { border-color: var(--field-border); }
 .item-actions > button:not(:hover) { color: var(--muted); }
 .item-actions > .invoice-name-btn:not(:hover) { color: var(--primary); }
+.item-actions > .invoice-split-btn:not(:hover) { color: var(--primary); }
 .item-check-toggle { min-width: 1.5rem; min-height: 1.5rem; margin-right: .375rem; }
 .section-head .goal-badge { white-space: normal; }
 .invoice-head { flex-wrap: wrap; }

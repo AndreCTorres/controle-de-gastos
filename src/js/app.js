@@ -25,6 +25,7 @@ import './modals/yearReport.js';
 import { initFeedbackWidget } from './ui/feedback.js';
 import './ui/checkMode.js';
 import './ui/invoice-names.js';
+import './ui/invoice-split.js';
 
 // Fallback for tabs that still have an older module graph cached during local development.
 window.toggleCheckMode ??= function() {
