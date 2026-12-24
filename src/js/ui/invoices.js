@@ -33,7 +33,8 @@ window.renderInvoicePanel=function(){
   const total=document.createElement('strong');total.textContent=money(invoice.total_cents);head.append(title,total);card.append(head);
   paragraph(card,summary.transactions.length+' lançamentos · '+(summary.reconciled?'Total conferido com o PDF':'Há diferenças em relação à fatura'),summary.reconciled?'invoice-ok':'invoice-warning');
   paragraph(card,'Compras e encargos: '+money(summary.chargesCents)+' · Créditos/estornos: '+money(summary.creditsCents),'invoice-details');
-  if(Number(invoice.carryover_cents)!==0)paragraph(card,'Saldo anterior: '+money(invoice.carryover_cents)+' — incluído no total a pagar, separado das compras deste ciclo.','invoice-details');
+  if(Number(invoice.carryover_cents)<0)paragraph(card,'Crédito de pagamentos anteriores: '+money(-invoice.carryover_cents)+' — abatido do total desta fatura.','invoice-details');
+  if(Number(invoice.carryover_cents)>0)paragraph(card,'Saldo não quitado da fatura anterior: '+money(invoice.carryover_cents)+' — somado ao total desta fatura.','invoice-details');
   if(Number(invoice.rounding_cents)!==0)paragraph(card,'Ajuste de centavos do documento: '+money(invoice.rounding_cents),'invoice-details');
   const actions=document.createElement('div');actions.className='invoice-actions';
   const review = document.createElement('button');
@@ -67,6 +68,7 @@ function drawReview(){
   const sec=state.sections.find(s=>s.items.some(i=>i.id===item.id)),row=document.createElement('div');row.className='invoice-review-row';
   const info=document.createElement('div');const label=document.createElement('strong');label.textContent=item.label;info.append(label);
   const ownerConflict = item.categoryOrigin === 'owner_conflict' && item.needsReview;
+  const needsNewCategory = ownerConflict && sec.title === 'A conferir (Nubank)';
   const cardLabel = item.sourceCardLast4
     ? `Cartão no PDF •${item.sourceCardLast4}`
     : item.cardLast4 ? `Cartão atribuído •${item.cardLast4}` : 'Sem cartão identificado';
@@ -75,13 +77,15 @@ function drawReview(){
   if (previousCategory) paragraph(info, installmentNoticeText(previousCategory), 'invoice-details invoice-conflict');
   const select=document.createElement('select');select.dataset.itemId=item.id;select.setAttribute('aria-label','Categoria de '+item.label);
   if (ownerConflict) {
-    const reason = paragraph(info, 'O histórico sugere uma categoria de outro titular.', 'invoice-details invoice-conflict');
+    const reason = paragraph(info, needsNewCategory
+      ? 'O histórico sugere uma categoria de outro titular.'
+      : 'O histórico sugere uma categoria de outro titular. Confirme esta categoria ou escolha outra.', 'invoice-details invoice-conflict');
     reason.id = `invoice-owner-conflict-${item.id}`;
     select.setAttribute('aria-describedby', reason.id);
-    select.append(new Option('Escolha uma categoria', '', true, true));
+    if (needsNewCategory) select.append(new Option('Escolha uma categoria', '', true, true));
   }
   for (const section of state.sections) {
-    if (section.id === 'nbcat_carryover' || (ownerConflict && section.id === sec.id)) continue;
+    if (section.id === 'nbcat_carryover' || (needsNewCategory && section.id === sec.id)) continue;
     select.append(new Option(section.title, section.id, false, section.id === sec.id));
   }
   row.append(info,select);body.append(row);

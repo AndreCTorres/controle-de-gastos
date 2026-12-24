@@ -23,6 +23,8 @@ create table if not exists public.invoice_category_rules (
 create table if not exists public.invoice_settings (
  user_id uuid primary key references auth.users(id) on delete cascade,
  card_owners jsonb not null default '{}'::jsonb,
+ category_owners jsonb not null default '{}'::jsonb check(jsonb_typeof(category_owners)='object'),
+ owner_routing_enabled boolean not null default false,
  updated_at timestamptz not null default now()
 );
 alter table public.invoice_imports enable row level security;

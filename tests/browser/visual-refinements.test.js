@@ -108,6 +108,28 @@ test('a card owner conflict stays pending until a category is selected',async t=
  assert.equal(await page.locator('#invoiceReviewModal').evaluate(el=>el.classList.contains('open')),true);
  assert.equal(await page.evaluate(async()=>(await import('/js/state.js')).state.sections.at(-1).items[0].needsReview),true);
 });
+
+test('a card owner conflict already in the owner category can be confirmed there',async t=>{
+ const page=await pageFor(t,{viewport:{width:360,height:800},isMobile:true,hasTouch:true});await renderFixture(page);
+ await page.evaluate(async()=>{
+  const {state}=await import('/js/state.js');
+  state.invoiceImports=[{id:'owner-review',due_date:'2026-12-14',status:'applied',total_cents:1814,entry_count:1,carryover_cents:-150000,rounding_cents:0}];
+  state.sections.push({id:'paula',title:'PAULA',items:[
+   {id:'purchase',label:'Bilheteria',val:'1518.14',originalAmountCents:151814,source:'nubank',invoiceId:'owner-review',invoicePosition:1,sourceCardLast4:'5649',categoryOrigin:'owner_conflict',needsReview:true},
+  ]});
+  state.sections.push({id:'nbcat_carryover',title:'Crédito anterior (Nubank)',items:[
+   {id:'credit',label:'Crédito de pagamentos anteriores',val:'-1500.00',originalAmountCents:-150000,source:'nubank',invoiceId:'owner-review',invoiceKind:'carryover'},
+  ]});
+  window.renderInvoicePanel();
+ });
+ assert.match(await page.locator('#invoicePanel').innerText(),/Crédito de pagamentos anteriores: R\$ 1\.500,00/);
+ assert.equal(await page.locator('html').evaluate(el=>el.scrollWidth<=innerWidth),true);
+ await page.locator('#invoicePanel').screenshot({path:'.review/painel-fatura-credito-celular.png',animations:'disabled'});
+ await page.getByRole('button',{name:'Revisar 1 lançamento'}).click();
+ const row=page.locator('.invoice-review-row');
+ assert.match(await row.innerText(),/Confirme esta categoria ou escolha outra/);
+ assert.equal(await row.locator('select').inputValue(),'paula');
+});
 test('theme menu supports mouse, keyboard, cancel, persistence and system changes',async t=>{
  const page=await pageFor(t);const trigger=page.locator('.auth-theme [role="combobox"]');
  await page.locator('.auth-theme .theme-picker>span').first().click();assert.equal(await menu(page).count(),1);

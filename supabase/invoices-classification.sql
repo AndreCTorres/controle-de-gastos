@@ -4,11 +4,13 @@ as $$
 declare
  owner_id uuid:=auth.uid(); target_period integer:=(invoice->>'year')::integer*12+(invoice->>'month')::integer;
  history jsonb; entry jsonb; result jsonb:='[]'::jsonb; candidate jsonb; candidates text[];
- owners jsonb; v_key text; card text; card_owner text; title text; origin text; review boolean;
+ owners jsonb; category_owners jsonb; history_owner text; v_key text; card text; card_owner text; title text; origin text; review boolean; personal_owner_routing boolean; ride boolean;
  color text; bg text; previous_id text; used_ids text[]:=array[]::text[]; rule public.invoice_category_rules%rowtype;
 begin
  if owner_id is null then raise exception 'Entre na conta' using errcode='42501';end if;
- select coalesce(card_owners,'{}'::jsonb) into owners from public.invoice_settings where user_id=owner_id;
+ select s.card_owners, s.category_owners, s.owner_routing_enabled into owners, category_owners, personal_owner_routing
+ from public.invoice_settings s where s.user_id=owner_id;
+ personal_owner_routing:=coalesce(personal_owner_routing,false);
  select coalesce(jsonb_agg(jsonb_build_object('history_id',m.year::text||'_'||m.month::text||'_'||(i.value->>'id'),
   'period',m.year*12+m.month,'title',s.value->>'title','color',s.value->>'color','bg',s.value->>'bg',
   'key',public.nubank_merchant_key(i.value->>'label'),'amount_cents',round(coalesce(nullif(i.value->>'val',''),'0')::numeric*100),
@@ -16,9 +18,12 @@ begin
   order by m.year desc,m.month desc,s.ordinality,i.ordinality),'[]'::jsonb) into history
  from public.months m cross join lateral jsonb_array_elements(m.data->'sections') with ordinality s
  cross join lateral jsonb_array_elements(s.value->'items') with ordinality i
- where m.user_id=owner_id and m.year*12+m.month<target_period and coalesce(i.value->>'val','')<>'';
+ where m.user_id=owner_id and m.year*12+m.month<target_period and coalesce(i.value->>'val','')<>''
+  and (coalesce(category_owners, '{}'::jsonb) = '{}'::jsonb
+       or i.value->>'categoryOrigin' is distinct from 'owner_conflict');
  for entry in select value from jsonb_array_elements(invoice->'entries') order by (value->>'position')::integer loop
   v_key:=public.nubank_merchant_key(entry->>'merchant');card:=entry->>'card_last4';
+  ride:=v_key ~ '(UBER|99RIDE)' or (personal_owner_routing and v_key ~ '(^99$|^99NEGOCIA|^POP[0-9])');
   if card is null and (entry->>'amount_cents')::bigint<0 then
    select e->>'card_last4' into card from jsonb_array_elements(invoice->'entries') e
    where public.nubank_merchant_key(e->>'merchant')=v_key and (e->>'amount_cents')::bigint>0 and e->>'card_last4' is not null limit 1;
@@ -40,14 +45,27 @@ begin
    where h->>'key'=v_key and (h->>'period')::integer=(select max((h2->>'period')::integer) from jsonb_array_elements(history) h2 where h2->>'key'=v_key);
    if array_length(candidates,1)=1 then title:=candidates[1];origin:='history';end if;
   end if;
+  -- Only configured personal categories can conflict with a card identified in the PDF.
+  -- Merchant/card exceptions resolved above take precedence over both history paths.
+  if origin in ('history','previous_installment') and entry->>'card_last4' is not null then
+   history_owner:=category_owners->>upper(btrim(title));
+   if history_owner is not null and card_owner is not null and history_owner<>card_owner then
+    if personal_owner_routing then
+     if ride then title:=case when card_owner='Paula' then 'UBER/99 (PAULA)' else 'UBER/99 (ANDRÉ)' end;
+     elsif card_owner='Paula' then title:='PAULA';
+     else title:=case when entry->>'installment_number' is not null then 'GERAL (ANDRÉ) - PARCELADO' else 'GERAL (ANDRÉ) - À VISTA' end;end if;
+    else title:='A conferir (Nubank)';end if;
+    origin:='owner_conflict';review:=true;
+   end if;
+  end if;
   if title is null and v_key like '%PADOCA%' then title:='Padoca';origin:='merchant_alias';end if;
   if title is null and v_key like '%FRANGOREAL%' then title:='Marmitas';origin:='suggestion';review:=true;end if;
-  if title is null and v_key ~ '(UBER|99RIDE)' and card_owner is not null then
+  if title is null and ride and card_owner is not null then
    title:=case when card_owner='Paula' then 'UBER/99 (PAULA)' else 'UBER/99 (ANDRÉ)' end;origin:='card_owner';
   end if;
   if title is null then
    if card_owner='Paula' then title:='PAULA';origin:='card_owner';
-   elsif card_owner='André' then title:=case when entry->>'installment_number' is not null then 'GERAL (ANDRÉ) - PARCELADO' else 'GERAL (ANDRÉ) - À VISTA' end;origin:='suggestion';review:=true;
+   elsif card_owner='André' then title:=case when entry->>'installment_number' is not null then 'GERAL (ANDRÉ) - PARCELADO' else 'GERAL (ANDRÉ) - À VISTA' end;origin:=case when personal_owner_routing then 'card_owner' else 'suggestion' end;review:=not personal_owner_routing;
    else title:='A conferir (Nubank)';origin:='unclassified';review:=true;end if;
   end if;
   if origin<>'confirmed_rule' then

@@ -75,3 +75,84 @@ test('the importer rejects unrelated filenames', async () => {
   await assert.rejects(db.query('select public.preview_nubank_text($1,$2)', [statement, 'other.pdf']),
     /Nome de arquivo da fatura Nubank inválido/);
 });
+
+test('several transactions classified as Mãe share one section', async () => {
+  const merchants = ['Loja A', 'Loja B', 'Loja C', 'Loja D'];
+  for (const merchant of merchants) {
+    await db.query(`insert into public.invoice_category_rules(user_id,merchant_key,card_last4,category_title)
+      values ($1,public.nubank_merchant_key($2),'4475','Mãe')`, [owner, merchant]);
+  }
+  const entries = merchants.map((merchant, index) => ({
+    position: index + 1, date: '2027-01-05', card_last4: '4475',
+    description: merchant, merchant, amount_cents: 100,
+    installment_number: null, installment_count: null, kind: 'purchase',
+  }));
+  const invoice = {
+    bank: 'nubank', year: 2027, month: 0, due_date: '2027-01-14',
+    source_filename: 'Nubank_2027-01-13.pdf', total_cents: 400,
+    transactions_cents: 400, previous_balance_cents: 0,
+    previous_payment_cents: 0, carryover_cents: 0, rounding_cents: 0, entries,
+  };
+  const { rows: [{ result }] } = await db.query(
+    'select public.apply_nubank_invoice($1,$2,$3,null,null) as result',
+    [invoice, '1234567890abcdef', owner]);
+  assert.equal(result.status, 'imported');
+  const { rows: [{ data }] } = await db.query(
+    'select data from public.months where user_id=$1 and year=2027 and month=0', [owner]);
+  const sections = data.sections.filter(section => section.title === 'Mãe');
+  assert.equal(sections.length, 1);
+  assert.equal(sections[0].items.length, 4);
+});
+
+test('historical Mãe matches share one section too', async () => {
+  const merchants = ['History A', 'History B', 'History C', 'History D'];
+  const history = { sections: [{ id: 'mother', title: 'Mãe', color: '#314d40', bg: '#eaf2ed',
+    items: merchants.map((label, index) => ({ id: `h${index}`, label, val: '1.00' })) }] };
+  await db.query('update public.months set data=$1 where user_id=$2 and year=2027 and month=0', [history, owner]);
+  const entries = merchants.map((merchant, index) => ({
+    position: index + 1, date: '2027-02-05', card_last4: '4475',
+    description: merchant, merchant, amount_cents: 100,
+    installment_number: null, installment_count: null, kind: 'purchase',
+  }));
+  const invoice = {
+    bank: 'nubank', year: 2027, month: 1, due_date: '2027-02-14',
+    source_filename: 'Nubank_2027-02-13.pdf', total_cents: 400,
+    transactions_cents: 400, previous_balance_cents: 0,
+    previous_payment_cents: 0, carryover_cents: 0, rounding_cents: 0, entries,
+  };
+  const { rows: [{ result }] } = await db.query(
+    'select public.apply_nubank_invoice($1,$2,$3,null,null) as result',
+    [invoice, '1234567890abcde0', owner]);
+  assert.equal(result.status, 'imported');
+  const { rows: [{ data }] } = await db.query(
+    'select data from public.months where user_id=$1 and year=2027 and month=1', [owner]);
+  const sections = data.sections.filter(section => section.title === 'Mãe');
+  assert.equal(sections.length, 1);
+  assert.equal(sections[0].items.length, 4);
+});
+
+test('import coalesces existing duplicate category IDs without losing entries', async () => {
+  const mother = label => ({ id: 'mother', title: 'Mãe', color: '#314d40', bg: '#eaf2ed',
+    items: [{ id: label, label, val: '1.00' }] });
+  const { rows: [{ updated_at: version }] } = await db.query(
+    'insert into public.months(user_id,year,month,data) values ($1,2027,2,$2) returning updated_at',
+    [owner, { sections: [mother('Old A'), mother('Old B')] }]);
+  const invoice = {
+    bank: 'nubank', year: 2027, month: 2, due_date: '2027-03-14',
+    source_filename: 'Nubank_2027-03-13.pdf', total_cents: 100,
+    transactions_cents: 100, previous_balance_cents: 0,
+    previous_payment_cents: 0, carryover_cents: 0, rounding_cents: 0,
+    entries: [{ position: 1, date: '2027-03-05', card_last4: '4475',
+      description: 'New shop', merchant: 'New shop', amount_cents: 100,
+      installment_number: null, installment_count: null, kind: 'purchase' }],
+  };
+  const { rows: [{ result }] } = await db.query(
+    'select public.apply_nubank_invoice($1,$2,$3,$4,null) as result',
+    [invoice, '1234567890abcde1', owner, version]);
+  assert.equal(result.status, 'imported');
+  const { rows: [{ data }] } = await db.query(
+    'select data from public.months where user_id=$1 and year=2027 and month=2', [owner]);
+  const sections = data.sections.filter(section => section.id === 'mother');
+  assert.equal(sections.length, 1);
+  assert.deepEqual(sections[0].items.map(item => item.label), ['Old A', 'Old B']);
+});

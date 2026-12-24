@@ -8,6 +8,7 @@ declare
  fingerprint_value text; prior_import public.invoice_imports%rowtype;
  before_data jsonb; working jsonb; actual_version timestamptz; next_version timestamptz;
  classified jsonb; entry jsonb; item jsonb; target_index integer; target_title text; label text;
+ section jsonb; merged_sections jsonb; duplicate_index integer;
  reviews integer:=0; extra jsonb;
 begin
  if owner_id is null or owner_id is distinct from p_user_id then raise exception 'Conta incorreta para importar' using errcode='42501';end if;
@@ -70,10 +71,25 @@ begin
  if carry<>0 or rounding<>0 then
   target_index:=jsonb_array_length(working->'sections');
   extra:='[]'::jsonb;
-  if carry<>0 then extra:=extra||jsonb_build_array(jsonb_build_object('id','nb_'||to_char(due,'YYYYMMDD')||'_carry','label',case when carry>0 then 'Saldo não quitado da fatura anterior' else 'Crédito da fatura anterior' end,'val',to_char(carry::numeric/100,'FM9999999990.00'),'source','nubank','invoiceId',invoice_id::text,'invoiceKind','carryover','originalAmountCents',carry));end if;
+  if carry<>0 then extra:=extra||jsonb_build_array(jsonb_build_object('id','nb_'||to_char(due,'YYYYMMDD')||'_carry','label',case when carry>0 then 'Saldo não quitado da fatura anterior' else 'Crédito de pagamentos anteriores' end,'val',to_char(carry::numeric/100,'FM9999999990.00'),'source','nubank','invoiceId',invoice_id::text,'invoiceKind','carryover','originalAmountCents',carry));end if;
   if rounding<>0 then extra:=extra||jsonb_build_array(jsonb_build_object('id','nb_'||to_char(due,'YYYYMMDD')||'_round','label','Ajuste de centavos da fatura','val',to_char(rounding::numeric/100,'FM9999999990.00'),'source','nubank','invoiceId',invoice_id::text,'invoiceKind','rounding','originalAmountCents',rounding));end if;
-  working:=jsonb_set(working,'{sections}',working->'sections'||jsonb_build_array(jsonb_build_object('id','nbcat_carryover','title','Saldo anterior (Nubank)','color','#7A6010','bg','#FFF4D6','items',extra)));
+  working:=jsonb_set(working,'{sections}',working->'sections'||jsonb_build_array(jsonb_build_object('id','nbcat_carryover','title',case when carry<0 then 'Crédito anterior (Nubank)' else 'Saldo anterior (Nubank)' end,'color','#7A6010','bg','#FFF4D6','items',extra)));
  end if;
+ -- Duplicate section IDs cannot represent separate categories. Keep the first and all its items.
+ merged_sections:='[]'::jsonb;
+ for section in select value from jsonb_array_elements(working->'sections') loop
+  select (s.ordinality-1)::integer into duplicate_index from jsonb_array_elements(merged_sections) with ordinality s
+   where s.value->>'id'=section->>'id' limit 1;
+  if duplicate_index is null then merged_sections:=merged_sections||jsonb_build_array(section);
+  else
+   if (merged_sections#>>array[duplicate_index::text,'title']) is distinct from section->>'title' then
+    raise exception 'Identificador de categoria repetido com nomes diferentes' using errcode='22023';
+   end if;
+   merged_sections:=jsonb_set(merged_sections,array[duplicate_index::text,'items'],
+    (merged_sections#>array[duplicate_index::text,'items'])||coalesce(section->'items','[]'::jsonb));
+  end if;
+ end loop;
+ working:=jsonb_set(working,'{sections}',merged_sections);
  next_version:=greatest(clock_timestamp(),coalesce(actual_version,'1970-01-01'::timestamptz)+interval '1 microsecond');
  insert into public.months(user_id,month,year,data,updated_at)values(owner_id,m,y,working,next_version)on conflict(user_id,month,year)do update set data=excluded.data,updated_at=excluded.updated_at;
  insert into public.invoice_imports(id,user_id,bank,year,month,due_date,source_message_id,source_filename,fingerprint,pdf_sha256,total_cents,transactions_cents,carryover_cents,rounding_cents,entry_count,original_invoice,before_payload)

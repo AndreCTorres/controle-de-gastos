@@ -23,6 +23,7 @@ begin
   for item in select value from jsonb_array_elements(section->'items') loop
    merchant:=item->>'merchantKey';card:=coalesce(item->>'cardLast4','');
    if item->>'source' is distinct from 'nubank' or merchant is null or item->>'invoiceKind' in ('carryover','rounding') then continue;end if;
+   if not coalesce((item->>'categoryConfirmed')::boolean,false) then continue;end if;
    select s->>'title',i into old_section,old_item from jsonb_array_elements(old.data->'sections') s cross join jsonb_array_elements(s->'items') i
     where i->>'id'=item->>'id' and i->>'invoiceId'=item->>'invoiceId' limit 1;
    if old_item is null then continue;end if;
