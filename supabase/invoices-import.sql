@@ -15,7 +15,8 @@ begin
  if p_source_message_id is null or p_source_message_id !~ '^[a-f0-9]{8,64}$' then raise exception 'Origem Gmail inválida' using errcode='22023';end if;
  due:=(p_invoice->>'due_date')::date;y:=(p_invoice->>'year')::integer;m:=(p_invoice->>'month')::integer;
  if due is null or y is null or m is null or y not between 2020 and 2200 or m not between 0 and 11 or y<>extract(year from due)::integer or m<>extract(month from due)::integer-1 then raise exception 'Competência inválida' using errcode='22023';end if;
- if p_invoice->>'source_filename' is distinct from 'Nubank_'||due::text||'.pdf' then raise exception 'Arquivo não corresponde à fatura' using errcode='22023';end if;
+ if coalesce(p_invoice->>'source_filename','') !~ '^Nubank_[0-9]{4}-[0-9]{2}-[0-9]{2}[.]pdf$'
+   then raise exception 'Nome de arquivo da fatura Nubank inválido' using errcode='22023';end if;
  total:=(p_invoice->>'total_cents')::bigint;net:=(p_invoice->>'transactions_cents')::bigint;carry:=(p_invoice->>'carryover_cents')::bigint;rounding:=(p_invoice->>'rounding_cents')::integer;
  prior:=(p_invoice->>'previous_balance_cents')::bigint;paid:=(p_invoice->>'previous_payment_cents')::bigint;
  if total is null or net is null or carry is null or rounding is null or prior is null or paid is null or abs(rounding)>1 or carry<>prior-paid or total<>net+carry+rounding then raise exception 'Resumo da fatura não confere' using errcode='22023';end if;

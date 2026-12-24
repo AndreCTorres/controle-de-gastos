@@ -62,8 +62,11 @@ begin
  due_parts:=regexp_match(t,'Data de vencimento:\s*([0-9]{1,2})\s+([A-Z]{3})\s+([0-9]{4})','i');
  if due_parts is null then raise exception 'Vencimento não encontrado' using errcode='22023'; end if;
  y:=due_parts[3]::integer;m:=array_position(months,upper(due_parts[2]));d:=due_parts[1]::integer;
+ if m is null or y not between 2020 and 2200 then raise exception 'Competência inválida' using errcode='22023';end if;
  due:=make_date(y,m,d);
- if source_filename is distinct from 'Nubank_'||due::text||'.pdf' then raise exception 'Arquivo e vencimento não correspondem' using errcode='22023';end if;
+ -- The Nubank attachment name can keep the nominal date after the PDF's due date changes.
+ if coalesce(source_filename,'') !~ '^Nubank_[0-9]{4}-[0-9]{2}-[0-9]{2}[.]pdf$'
+   then raise exception 'Nome de arquivo da fatura Nubank inválido' using errcode='22023';end if;
  header:=regexp_match(t,'R\$\s*([0-9.]+,[0-9]{2})');
  if header is null then raise exception 'Total não encontrado' using errcode='22023'; end if;
  total:=public.nubank_brl_cents(header[1]);
